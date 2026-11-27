@@ -9,7 +9,6 @@ import 'package:proxy_care_client/core/auth/authentication_state.dart';
 import 'package:proxy_care_client/core/auth/authorization/authorization.dart';
 import 'package:proxy_care_client/core/auth/biometric_gate.dart';
 import 'package:proxy_care_client/core/auth/supabase/secure_supabase_storage.dart';
-import 'package:proxy_care_client/core/auth/supabase/supabase_initializer.dart';
 import 'package:proxy_care_client/core/config/app_variant.dart';
 import 'package:proxy_care_client/core/di/app_container.dart';
 import 'package:proxy_care_client/core/di/auth_providers.dart';
@@ -33,7 +32,7 @@ void main() {
     setUp(() {
       store = FakeSecureKeyValueStore();
       reporter = MockErrorReporter();
-      storage = SecureSupabaseLocalStorage(store, reporter: reporter);
+      storage = SecureSupabaseLocalStorage(store, errorReporter: reporter);
     });
 
     test('persists the whole session as one secure entry', () async {
@@ -106,7 +105,10 @@ void main() {
   group('SecureGotrueAsyncStorage (PKCE verifiers)', () {
     test('keeps verifiers in secure storage under its own prefix', () async {
       final store = FakeSecureKeyValueStore();
-      final storage = SecureGotrueAsyncStorage(store);
+      final storage = SecureGotrueAsyncStorage(
+        store,
+        errorReporter: MockErrorReporter(),
+      );
 
       await storage.setItem(key: 'sb-code-verifier', value: 'v');
       expect(store.values, {'proxycare.supabase.pkce.sb-code-verifier': 'v'});
@@ -119,7 +121,10 @@ void main() {
       final store = FakeSecureKeyValueStore()..failWrites = true;
 
       await expectLater(
-        SecureGotrueAsyncStorage(store).setItem(key: 'k', value: 'v'),
+        SecureGotrueAsyncStorage(
+          store,
+          errorReporter: MockErrorReporter(),
+        ).setItem(key: 'k', value: 'v'),
         throwsA(isA<SecureStorageException>()),
       );
     });
@@ -185,14 +190,6 @@ void main() {
     );
   });
 
-  test('Supabase gets secure storage for the session and PKCE', () {
-    final options = secureAuthOptions(store: FakeSecureKeyValueStore());
-
-    expect(options.localStorage, isA<SecureSupabaseLocalStorage>());
-    expect(options.pkceAsyncStorage, isA<SecureGotrueAsyncStorage>());
-    expect(options.autoRefreshToken, isTrue, reason: 'the SDK refreshes');
-  });
-
   test('no code persists credentials outside secure storage', () {
     final sources = Directory('lib')
         .listSync(recursive: true)
@@ -222,9 +219,7 @@ void main() {
         fireImmediately: true,
       );
 
-      session.emit(
-        const Authenticated(user: AuthenticatedUser(id: 'user-1')),
-      );
+      session.emit(fakeAuthenticated(id: 'user-1'));
       await Future<void>.delayed(Duration.zero);
       session.emit(const SessionExpired());
       await Future<void>.delayed(Duration.zero);
@@ -303,9 +298,9 @@ void main() {
     );
   });
 
-  test('users and failures never print secrets or contact details', () {
-    const user = AuthenticatedUser(id: 'user-1', email: 'a@example.test');
-    expect(user.toString(), isNot(contains('example')));
+  test('users and failures never print secrets or phone numbers', () {
+    final user = fakeUser(id: 'user-1');
+    expect(user.toString(), isNot(contains('9999')));
     expect(
       const SecureStorageException(
         SecureStorageOperation.read,

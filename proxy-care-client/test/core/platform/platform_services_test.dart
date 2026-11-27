@@ -233,7 +233,7 @@ void main() {
       await _settle();
       expect(registry.calls, isEmpty);
 
-      session.emit(const Authenticated(user: AuthenticatedUser(id: 'u1')));
+      session.emit(fakeAuthenticated());
       await _settle();
       push.refreshes.add('token-2');
       await _settle();
@@ -246,7 +246,7 @@ void main() {
 
     test('a restored session registers at start-up', () async {
       start(
-        auth: const Authenticated(user: AuthenticatedUser(id: 'u1')),
+        auth: fakeAuthenticated(),
       );
       await _settle();
       expect(registry.calls, ['register token-1 android']);
@@ -254,7 +254,7 @@ void main() {
 
     test('ending the session deletes and unregisters the token', () async {
       start(
-        auth: const Authenticated(user: AuthenticatedUser(id: 'u1')),
+        auth: fakeAuthenticated(),
       );
       await _settle();
 

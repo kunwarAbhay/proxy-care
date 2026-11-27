@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:mocktail/mocktail.dart';
 import 'package:proxy_care_client/core/auth/authentication_session.dart';
 import 'package:proxy_care_client/core/auth/authentication_state.dart';
+import 'package:proxy_care_client/core/auth/authorization/authorization.dart';
 import 'package:proxy_care_client/core/security/secure_key_value_store.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -55,7 +56,7 @@ String fakeJwt({required DateTime expiresAt, String id = 'a'}) {
 Session fakeSession({
   DateTime? expiresAt,
   String tokenId = 'a',
-  String? email = 'user@example.test',
+  String? phone = '+919999999999',
 }) {
   return Session(
     accessToken: fakeJwt(
@@ -70,7 +71,7 @@ Session fakeSession({
       userMetadata: const {},
       aud: 'authenticated',
       createdAt: '2026-11-14T10:00:00Z',
-      email: email,
+      phone: phone,
     ),
   );
 }
@@ -95,9 +96,6 @@ class FakeAuthenticationSession implements AuthenticationSession {
   Stream<AuthenticationState> get authStateChanges => changes.stream;
 
   @override
-  DateTime? get sessionExpiresAt => null;
-
-  @override
   Future<String?> getAccessToken() async => token;
 
   @override
@@ -118,3 +116,16 @@ class FakeAuthenticationSession implements AuthenticationSession {
     changes.add(state);
   }
 }
+
+final DateTime fakeExpiry = DateTime.utc(2030);
+
+AuthenticatedUser fakeUser({String id = 'u1', Set<Role> roles = const {}}) =>
+    AuthenticatedUser(id: id, phone: '+919999999999', roles: roles);
+
+Authenticated fakeAuthenticated({
+  String id = 'u1',
+  Set<Role> roles = const {},
+}) => Authenticated(
+  user: fakeUser(id: id, roles: roles),
+  expiresAt: fakeExpiry,
+);

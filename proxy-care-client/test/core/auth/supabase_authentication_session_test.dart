@@ -33,9 +33,12 @@ void main() {
     when(() => auth.onAuthStateChange).thenAnswer((_) => events.stream);
     when(() => auth.currentSession).thenAnswer((_) => current);
     session = SupabaseAuthenticationSession(
-      auth: auth,
-      storage: SecureSupabaseLocalStorage(store, reporter: reporter),
-      reporter: reporter,
+      authClient: auth,
+      localStorage: SecureSupabaseLocalStorage(
+        store,
+        errorReporter: reporter,
+      ),
+      errorReporter: reporter,
     )..start();
     states = [];
     session.authStateChanges.listen(states.add);
@@ -67,9 +70,17 @@ void main() {
 
       final state = session.currentState as Authenticated;
       expect(state.user.id, 'user-1');
-      expect(state.user.email, 'user@example.test');
-      expect(state.expiresAt, isNotNull);
-      expect(session.sessionExpiresAt, state.expiresAt);
+      expect(state.user.phone, '+919999999999');
+      expect(state.expiresAt.isUtc, isTrue);
+    });
+
+    test('a session without a phone number means unauthenticated', () async {
+      await emit(
+        AuthChangeEvent.signedIn,
+        withSession: fakeSession(phone: null),
+      );
+
+      expect(session.currentState, isA<Unauthenticated>());
     });
 
     test('no initial session means unauthenticated', () async {
@@ -78,7 +89,7 @@ void main() {
       expect(session.currentState, isA<Unauthenticated>());
     });
 
-    test('a refresh updates the expiry; a user update the email', () async {
+    test('a refresh updates the expiry; a user update the phone', () async {
       final first = DateTime.now().add(const Duration(hours: 1));
       await emit(
         AuthChangeEvent.signedIn,
@@ -94,17 +105,17 @@ void main() {
         withSession: fakeSession(
           tokenId: 'b',
           expiresAt: later,
-          email: 'new@example.test',
+          phone: '+918888888888',
         ),
       );
 
       expect(states, hasLength(3));
       final refreshed = states[1] as Authenticated;
       expect(
-        refreshed.expiresAt!.isAfter((states[0] as Authenticated).expiresAt!),
+        refreshed.expiresAt.isAfter((states[0] as Authenticated).expiresAt),
         isTrue,
       );
-      expect((states[2] as Authenticated).user.email, 'new@example.test');
+      expect((states[2] as Authenticated).user.phone, '+918888888888');
     });
 
     test('a user sign-out is unauthenticated, not expired', () async {

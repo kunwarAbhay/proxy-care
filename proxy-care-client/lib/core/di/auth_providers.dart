@@ -26,8 +26,8 @@ final secureKeyValueStoreProvider = Provider<SecureKeyValueStore>(
 final supabaseAuthClientProvider = FutureProvider<GoTrueClient?>(
   (ref) => initializeSupabase(
     env: ref.watch(envProvider),
-    store: ref.watch(secureKeyValueStoreProvider),
-    reporter: ref.watch(errorReporterProvider),
+    secureStore: ref.watch(secureKeyValueStoreProvider),
+    errorReporter: ref.watch(errorReporterProvider),
   ),
 );
 
@@ -37,14 +37,14 @@ final authenticationSessionProvider = Provider<AuthenticationSession>((ref) {
   final auth = ref.watch(supabaseAuthClientProvider).requireValue;
   if (auth == null) return const UnconfiguredAuthenticationSession();
 
-  final reporter = ref.watch(errorReporterProvider);
+  final errorReporter = ref.watch(errorReporterProvider);
   final session = SupabaseAuthenticationSession(
-    auth: auth,
-    storage: SecureSupabaseLocalStorage(
+    authClient: auth,
+    localStorage: SecureSupabaseLocalStorage(
       ref.watch(secureKeyValueStoreProvider),
-      reporter: reporter,
+      errorReporter: errorReporter,
     ),
-    reporter: reporter,
+    errorReporter: errorReporter,
   )..start();
   ref.onDispose(session.dispose);
   return session;

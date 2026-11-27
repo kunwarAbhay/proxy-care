@@ -103,7 +103,7 @@ void main() {
           .register('count', () async => runs++);
 
       session.emit(
-        const Authenticated(user: AuthenticatedUser(id: 'u1')),
+        fakeAuthenticated(),
       );
       await Future<void>.delayed(Duration.zero);
       expect(runs, 0);

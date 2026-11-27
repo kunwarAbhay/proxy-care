@@ -8,43 +8,26 @@ import '../authentication_state.dart';
 import '../authorization/authorization.dart';
 import 'secure_supabase_storage.dart';
 
-/// Reads a user's roles from server-controlled claims. The claim that will
-/// carry roles is not agreed with the backend yet, so the default reads
-/// none. Never read roles from `user_metadata`: users can edit it.
+/// Reads roles from server-controlled claims. The claim is not agreed with
+/// the backend yet, so the default reads none. Never use `user_metadata`.
 typedef RoleReader = Set<Role> Function(Map<String, dynamic> appMetadata);
 
 Set<Role> _noRoles(Map<String, dynamic> appMetadata) => const {};
 
-/// [AuthenticationSession] over Supabase Auth ([GoTrueClient]).
-///
-/// The SDK does the work: it persists the session through
-/// [SecureSupabaseLocalStorage], restores it at start-up, refreshes it
-/// ahead of expiry (pausing while the app is in the background and
-/// resuming in the foreground), de-duplicates concurrent refreshes and
-/// signs out when a refresh token is rejected. This class only listens to
-/// its events, maps them to [AuthenticationState]s and forwards the few
-/// explicit requests the app makes.
-///
-/// It never schedules refreshes and has no lifecycle observer of its own.
+/// [AuthenticationSession] over [GoTrueClient]. The SDK persists, restores
+/// and refreshes the session; this class only maps its events to
+/// [AuthenticationState]s and forwards explicit requests.
 final class SupabaseAuthenticationSession implements AuthenticationSession {
-  /// Creates a session over [auth]; call [start] once.
   SupabaseAuthenticationSession({
-    required this.auth,
-    required this.storage,
-    this.reporter,
+    required this.authClient,
+    required this.localStorage,
+    required this.errorReporter,
     this.roleReader = _noRoles,
   });
 
-  /// The SDK's auth client.
-  final GoTrueClient auth;
-
-  /// The secure session storage (for explicit cleanup).
-  final SecureSupabaseLocalStorage storage;
-
-  /// Receives auth stream and storage errors.
-  final ErrorReporter? reporter;
-
-  /// Reads roles from `app_metadata`.
+  final GoTrueClient authClient;
+  final SecureSupabaseLocalStorage localStorage;
+  final ErrorReporter errorReporter;
   final RoleReader roleReader;
 
   final StreamController<AuthenticationState> _changes =
@@ -58,19 +41,14 @@ final class SupabaseAuthenticationSession implements AuthenticationSession {
   @override
   Stream<AuthenticationState> get authStateChanges => _changes.stream;
 
-  @override
-  DateTime? get sessionExpiresAt => _expiry(auth.currentSession);
-
-  /// Subscribes to the SDK's auth events. The SDK replays its latest event
-  /// to new listeners, so the initial session is not missed.
+  /// Call once. The SDK replays its latest event, so none is missed.
   void start() {
-    _subscription ??= auth.onAuthStateChange.listen(
+    _subscription ??= authClient.onAuthStateChange.listen(
       _onAuthState,
       onError: _onAuthError,
     );
   }
 
-  /// Stops listening and closes [authStateChanges].
   Future<void> dispose() async {
     await _subscription?.cancel();
     _subscription = null;
@@ -79,46 +57,43 @@ final class SupabaseAuthenticationSession implements AuthenticationSession {
 
   @override
   Future<String?> getAccessToken() async {
-    final session = auth.currentSession;
+    final session = authClient.currentSession;
     if (session == null) return null;
     if (session.isExpired) {
-      // Expired or about to: let the SDK refresh (it de-duplicates); on a
-      // transient failure use what we have and let the API decide.
+      // On a transient failure keep the old token and let the API decide.
       try {
         await refreshSession();
       } on SessionRefreshException catch (error) {
         if (error.sessionInvalid) return null;
       }
-      return auth.currentSession?.accessToken ?? session.accessToken;
+      return authClient.currentSession?.accessToken ?? session.accessToken;
     }
     return session.accessToken;
   }
 
   @override
   Future<void> restoreSession() async {
-    // Supabase.initialize has already loaded the persisted session; only
-    // the state needs to agree with it. No refresh happens here.
+    // Supabase.initialize already loaded the session.
     if (_state is AuthenticationInitializing) {
-      _setState(_stateFor(auth.currentSession));
+      _setState(_stateFor(authClient.currentSession));
     }
   }
 
   @override
   Future<void> refreshSession() async {
     try {
-      await auth.refreshSession();
+      await authClient.refreshSession();
     } on AuthSessionMissingException catch (error) {
       await _expire();
       throw SessionRefreshException(sessionInvalid: true, cause: error);
     } on AuthRetryableFetchException catch (error) {
       throw SessionRefreshException(sessionInvalid: false, cause: error);
     } on AuthException catch (error) {
-      // The SDK signed out already (refresh token rejected); make sure the
-      // state and storage agree.
+      // Refresh token rejected: the SDK signed out; sync state and storage.
       await _expire();
       throw SessionRefreshException(sessionInvalid: true, cause: error);
     } on Object catch (error) {
-      // Anything else (an unexpected failure) is treated as transient.
+      // Unexpected failures are treated as transient.
       throw SessionRefreshException(sessionInvalid: false, cause: error);
     }
   }
@@ -126,9 +101,9 @@ final class SupabaseAuthenticationSession implements AuthenticationSession {
   @override
   Future<void> invalidateSession() async {
     try {
-      await auth.signOut(scope: SignOutScope.local);
+      await authClient.signOut(scope: SignOutScope.local);
     } on Object catch (error, stackTrace) {
-      reporter?.report(error, stackTrace, context: 'auth');
+      errorReporter.report(error, stackTrace, context: 'auth');
     }
     await _clearStoredCredentials();
     _setState(const Unauthenticated());
@@ -141,9 +116,7 @@ final class SupabaseAuthenticationSession implements AuthenticationSession {
         SignOutReason.sessionMissing => const SessionExpired(),
         _ => const Unauthenticated(),
       },
-      // initialSession, signedIn, tokenRefreshed, userUpdated,
-      // passwordRecovery, mfaChallengeVerified and (deprecated, never sent)
-      // userDeleted: the state follows the session they carry.
+      // Every other event: the state follows the session it carries.
       _ => _stateFor(data.session),
     };
     if (next is SessionExpired) unawaited(_clearStoredCredentials());
@@ -151,12 +124,11 @@ final class SupabaseAuthenticationSession implements AuthenticationSession {
   }
 
   void _onAuthError(Object error, StackTrace stackTrace) {
-    // Retryable failures (no network) keep the session; the SDK tries
-    // again. An invalid session is followed by a signedOut event, which
-    // moves the state. Either way the error is reported, without tokens.
-    reporter?.report(error, stackTrace, context: 'auth');
+    // The session is kept on retryable failures; an invalid one is followed
+    // by a signedOut event.
+    errorReporter.report(error, stackTrace, context: 'auth');
     if (_state is AuthenticationInitializing) {
-      _setState(_stateFor(auth.currentSession));
+      _setState(_stateFor(authClient.currentSession));
     }
   }
 
@@ -167,24 +139,27 @@ final class SupabaseAuthenticationSession implements AuthenticationSession {
 
   Future<void> _clearStoredCredentials() async {
     try {
-      await storage.removePersistedSession();
+      await localStorage.removePersistedSession();
     } on Object {
-      // Already reported by the storage adapter.
+      // The storage adapter already reported it.
     }
   }
 
   AuthenticationState _stateFor(Session? session) {
     if (session == null) return const Unauthenticated();
     final user = session.user;
+    final phone = user.phone;
+    final expiresAt = _expiry(session);
+    if (phone == null || phone.isEmpty || expiresAt == null) {
+      return const Unauthenticated();
+    }
     return Authenticated(
       user: AuthenticatedUser(
         id: user.id,
-        email: user.email,
-        phone: user.phone,
-        isAnonymous: user.isAnonymous,
+        phone: phone,
         roles: roleReader(user.appMetadata),
       ),
-      expiresAt: _expiry(session),
+      expiresAt: expiresAt,
     );
   }
 
