@@ -9,7 +9,7 @@ import 'package:proxy_care_client/app_routes.dart';
 import 'package:proxy_care_client/core/auth/authentication_session.dart';
 import 'package:proxy_care_client/core/config/env.dart';
 import 'package:proxy_care_client/core/di/auth_providers.dart';
-import 'package:proxy_care_client/core/di/core_providers.dart';
+import 'package:proxy_care_client/core/di/config_providers.dart';
 import 'package:proxy_care_client/core/di/router_providers.dart';
 import 'package:proxy_care_client/core/l10n/generated/app_localizations.dart';
 import 'package:proxy_care_client/core/router/router_placeholder.dart';

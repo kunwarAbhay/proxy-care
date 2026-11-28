@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'core/di/core_providers.dart';
+import 'core/di/config_providers.dart';
 import 'core/di/router_providers.dart';
 import 'core/l10n/generated/app_localizations.dart';
 import 'core/theme/theme_providers.dart';

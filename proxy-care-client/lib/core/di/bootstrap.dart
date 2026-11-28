@@ -6,12 +6,12 @@ import '../config/app_variant.dart';
 import '../config/env.dart';
 import '../error/error_widget_builder.dart';
 import '../error/global_error_handlers.dart';
-import '../formatting/app_formatters.dart';
+import '../formatting/india_display_formatters.dart';
 import '../theme/font_licenses.dart';
 import 'app_container.dart';
 import 'auth_providers.dart';
-import 'core_providers.dart';
-import 'platform_providers.dart';
+import 'error_providers.dart';
+import 'notification_providers.dart';
 
 /// Prepares everything the app needs before the first frame and returns the
 /// root [ProviderContainer]. Knows nothing about features or screens.
@@ -58,7 +58,7 @@ Future<ProviderContainer> bootstrap({
   await container.read(supabaseAuthClientProvider.future);
   await container.read(authenticationSessionProvider).restoreSession();
 
-  await AppFormatters.initialize();
+  await IndiaDisplayFormatters.initialize();
   container
     ..read(sessionCleanupProvider)
     ..read(pushNotificationCoordinatorProvider);

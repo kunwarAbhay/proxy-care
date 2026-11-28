@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../config/app_variant.dart';
 import '../config/env.dart';
-import 'core_providers.dart';
+import 'config_providers.dart';
 
 /// Builds the root [ProviderContainer].
 ///

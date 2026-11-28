@@ -5,7 +5,8 @@ import '../logging/app_logger.dart';
 import '../network/dio_factory.dart';
 import '../network/invalid_response_logger.dart';
 import 'auth_providers.dart';
-import 'core_providers.dart';
+import 'config_providers.dart';
+import 'observability_providers.dart';
 
 // Networking providers. Data sources build their Retrofit API class from
 // `dioProvider` and `parseErrorLoggerProvider`:

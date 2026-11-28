@@ -8,9 +8,10 @@ import 'package:proxy_care_client/core/config/app_environment.dart';
 import 'package:proxy_care_client/core/config/app_variant.dart';
 import 'package:proxy_care_client/core/di/auth_providers.dart';
 import 'package:proxy_care_client/core/di/bootstrap.dart';
-import 'package:proxy_care_client/core/di/core_providers.dart';
-import 'package:proxy_care_client/core/di/network_providers.dart';
+import 'package:proxy_care_client/core/di/config_providers.dart';
+import 'package:proxy_care_client/core/di/observability_providers.dart';
 import 'package:proxy_care_client/core/di/platform_providers.dart';
+import 'package:proxy_care_client/core/di/network_providers.dart';
 import 'package:proxy_care_client/core/di/router_providers.dart';
 import 'package:proxy_care_client/core/error/app_exception.dart';
 import 'package:proxy_care_client/core/network/dio_factory.dart';
@@ -119,7 +120,10 @@ void main() {
       app.container.read(envProvider).environment,
       AppEnvironment.development,
     );
-    expect(app.container.read(appFormattersProvider).rupees(109900), '₹1,099');
+    expect(
+      app.container.read(displayFormattersProvider).rupeesFromPaise(109900),
+      '₹1,099',
+    );
     expect(
       app.container.read(authenticationStateProvider),
       isA<Unauthenticated>(),
