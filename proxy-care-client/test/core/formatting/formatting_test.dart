@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:proxy_care_client/core/formatting/app_formatters.dart';
+import 'package:proxy_care_client/core/formatting/india_display_formatters.dart';
 import 'package:proxy_care_client/core/formatting/date_time_rules.dart';
 
 void main() {
-  setUpAll(AppFormatters.initialize);
+  setUpAll(IndiaDisplayFormatters.initialize);
 
   group('ApiDateTime', () {
     test('instants need an offset and are held in UTC', () {
@@ -53,24 +53,24 @@ void main() {
     });
   });
 
-  group('AppFormatters', () {
-    late AppFormatters formatters;
-    setUp(() => formatters = AppFormatters());
+  group('IndiaDisplayFormatters', () {
+    late IndiaDisplayFormatters formatters;
+    setUp(() => formatters = IndiaDisplayFormatters());
     final instant = DateTime.utc(2026, 11, 15, 5); // 10:30 IST
 
     test('formats dates and instants in IST', () {
-      expect(formatters.date(DateTime.utc(2026, 11, 15)), '15 Nov 2026');
-      expect(formatters.instantTime(instant), '10:30 AM IST');
-      expect(formatters.instantDateTime(instant), '15 Nov 2026, 10:30 AM IST');
+      expect(formatters.civilDate(DateTime.utc(2026, 11, 15)), '15 Nov 2026');
+      expect(formatters.timeInZone(instant), '10:30 AM IST');
+      expect(formatters.dateTimeInZone(instant), '15 Nov 2026, 10:30 AM IST');
       expect(
-        formatters.instantDate(DateTime.utc(2026, 11, 14, 19)),
+        formatters.dateInZone(DateTime.utc(2026, 11, 14, 19)),
         '15 Nov 2026',
         reason: 'already the next day in IST',
       );
     });
 
     test('device time zone does not matter for instants', () {
-      expect(formatters.instantTime(instant.toLocal()), '10:30 AM IST');
+      expect(formatters.timeInZone(instant.toLocal()), '10:30 AM IST');
     });
 
     test('formats numbers with Indian grouping', () {
@@ -79,11 +79,11 @@ void main() {
     });
 
     test('formats paise as rupees', () {
-      expect(formatters.rupees(109900), '₹1,099');
-      expect(formatters.rupees(109950), '₹1,099.50');
-      expect(formatters.rupees(12345600), '₹1,23,456');
-      expect(formatters.rupees(0), '₹0');
-      expect(formatters.rupees(-9900), '-₹99');
+      expect(formatters.rupeesFromPaise(109900), '₹1,099');
+      expect(formatters.rupeesFromPaise(109950), '₹1,099.50');
+      expect(formatters.rupeesFromPaise(12345600), '₹1,23,456');
+      expect(formatters.rupeesFromPaise(0), '₹0');
+      expect(formatters.rupeesFromPaise(-9900), '-₹99');
     });
   });
 }

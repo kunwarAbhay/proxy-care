@@ -8,7 +8,7 @@ import '../router/route_guards.dart';
 import '../router/route_module.dart';
 import '../router/router_options.dart';
 import 'auth_providers.dart';
-import 'core_providers.dart';
+import 'config_providers.dart';
 
 // Routing providers. The app has exactly one router (`routerProvider`);
 // features contribute routes through `routeModulesProvider`, which

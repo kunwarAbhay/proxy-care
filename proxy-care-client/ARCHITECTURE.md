@@ -148,11 +148,16 @@ locator and no global mutable singleton.
 
 | Providers | File |
 | --- | --- |
-| Infrastructure (env, logger, error reporter, crash reporter, analytics, performance, formatters, error mapper) | `core/di/core_providers.dart` |
-| Device services (connectivity, lifecycle, platform, push notifications, session cleanup) | `core/di/platform_providers.dart` |
+| Build configuration (env, app variant) | `core/di/config_providers.dart` |
+| Logger, analytics, performance | `core/di/observability_providers.dart` |
+| Error reporter, crash reporter, error mapper | `core/di/error_providers.dart` |
+| Platform and formatters | `core/di/platform_providers.dart` |
+| Connectivity | `core/di/connectivity_providers.dart` |
+| App lifecycle | `core/di/lifecycle_providers.dart` |
+| Push notifications | `core/di/notification_providers.dart` |
 | Routing (route modules, options, registry, router, notification navigator) | `core/di/router_providers.dart` |
 | Networking (Dio, API client) | `core/di/network_providers.dart` |
-| Authentication (Supabase, session, state, authorization) | `core/di/auth_providers.dart` |
+| Authentication (Supabase, session, state, authorization, session cleanup) | `core/di/auth_providers.dart` |
 | A feature's data sources, repositories and use cases | `features/<feature>/<feature>_providers.dart` |
 | A feature's controllers | Next to the controller in `presentation/controllers/` |
 | Root overrides | `core/di/app_container.dart` (`createAppContainer`) |
@@ -651,7 +656,7 @@ and [docs/deep-linking.md](docs/deep-linking.md).
 
 Inside `bootstrap()`, after the error handlers, Supabase Auth is
 initialized and the session restored, date formatting data is loaded
-(`AppFormatters.initialize`), and the session-following services start
+(`IndiaDisplayFormatters.initialize`), and the session-following services start
 (`sessionCleanupProvider`, `pushNotificationCoordinatorProvider`).
 
 Bootstrap contains no feature logic. Future infrastructure that must be ready
@@ -669,7 +674,7 @@ default, so no vendor SDK is required.
   `PerformanceMonitor`; no-op until adapters are added (same doc).
 - **Localization:** ARB + gen-l10n, English; conventions in
   `lib/core/l10n/README.md`.
-- **Formatting:** `appFormattersProvider` (`AppFormatters`) for every
+- **Formatting:** `displayFormattersProvider` (`IndiaDisplayFormatters`) for every
   user-facing date, time, number and amount; `date_time_rules.dart` states
   the rules: instants in UTC, shown in IST; civil dates never converted;
   amounts in integer paise.

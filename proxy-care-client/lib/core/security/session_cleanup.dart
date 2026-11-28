@@ -6,7 +6,7 @@ import '../error/error_reporter.dart';
 /// Anything that keeps data for the signed-in user (a cache, a draft, a
 /// push token, an analytics identity) registers a task once; the tasks run
 /// when the authentication state leaves `Authenticated` (wired in
-/// `core/di/platform_providers.dart`). The session itself (tokens in
+/// `core/di/auth_providers.dart`). The session itself (tokens in
 /// secure storage) is cleared by `AuthenticationSession`, not here.
 final class SessionCleanup {
   /// Creates the registry; failures go to [reporter].

@@ -10,6 +10,7 @@ import 'package:proxy_care_client/core/network/dio_factory.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../helpers/auth_fakes.dart';
+import '../../mocks/core_mocks.dart';
 import '../../helpers/backend_api_error.dart';
 import '../../helpers/dio_probe.dart';
 import '../../helpers/fake_http_adapter.dart';
@@ -74,6 +75,7 @@ void main() {
     late MockGoTrueClient auth;
     late StreamController<AuthState> events;
     late FakeSecureKeyValueStore store;
+    final errorReporter = MockErrorReporter();
     late SupabaseAuthenticationSession session;
     Session? current;
 
@@ -86,8 +88,12 @@ void main() {
       when(() => auth.onAuthStateChange).thenAnswer((_) => events.stream);
       when(() => auth.currentSession).thenAnswer((_) => current);
       session = SupabaseAuthenticationSession(
-        auth: auth,
-        storage: SecureSupabaseLocalStorage(store),
+        authClient: auth,
+        localStorage: SecureSupabaseLocalStorage(
+          store,
+          errorReporter: errorReporter,
+        ),
+        errorReporter: errorReporter,
       )..start();
     });
 

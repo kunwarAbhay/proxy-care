@@ -25,22 +25,23 @@ abstract interface class ConnectivityMonitor {
   Stream<ConnectivityStatus> get changes;
 }
 
-/// [ConnectivityMonitor] over the `connectivity_plus` plugin (Android, iOS,
-/// web). The only code that imports the plugin.
+/// [ConnectivityMonitor] over the `connectivity_plus` plugin (Android, iOS, web)
+/// The only code that imports the plugin.
 final class PluginConnectivityMonitor implements ConnectivityMonitor {
-  /// Creates the monitor; [connectivity] is replaceable for tests.
-  PluginConnectivityMonitor({Connectivity? connectivity})
-    : _connectivity = connectivity ?? Connectivity();
+  const PluginConnectivityMonitor({required this.connectivity});
 
-  final Connectivity _connectivity;
+  /// The device's real connectivity plugin.
+  PluginConnectivityMonitor.device() : this(connectivity: Connectivity());
+
+  final Connectivity connectivity;
 
   @override
   Future<ConnectivityStatus> current() async =>
-      statusOf(await _connectivity.checkConnectivity());
+      statusOf(await connectivity.checkConnectivity());
 
   @override
   Stream<ConnectivityStatus> get changes =>
-      _connectivity.onConnectivityChanged.map(statusOf).distinct();
+      connectivity.onConnectivityChanged.map(statusOf).distinct();
 
   /// Offline when the plugin reports no interface (or only `none`).
   static ConnectivityStatus statusOf(List<ConnectivityResult> results) =>

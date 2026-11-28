@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:proxy_care_client/app.dart';
-import 'package:proxy_care_client/core/di/core_providers.dart';
+import 'package:proxy_care_client/core/di/config_providers.dart';
 import 'package:proxy_care_client/core/theme/app_density.dart';
 import 'package:proxy_care_client/core/theme/app_theme.dart';
 import 'package:proxy_care_client/core/theme/pc_theme.dart';

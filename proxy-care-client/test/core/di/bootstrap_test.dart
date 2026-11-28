@@ -5,7 +5,9 @@ import 'package:proxy_care_client/core/di/bootstrap.dart';
 import 'package:proxy_care_client/core/auth/authentication_state.dart';
 import 'package:proxy_care_client/core/config/app_variant.dart';
 import 'package:proxy_care_client/core/di/auth_providers.dart';
-import 'package:proxy_care_client/core/di/core_providers.dart';
+import 'package:proxy_care_client/core/di/config_providers.dart';
+import 'package:proxy_care_client/core/di/error_providers.dart';
+import 'package:proxy_care_client/core/di/platform_providers.dart';
 
 void main() {
   // Use the test binding so bootstrap's ensureInitialized reuses it.
@@ -38,7 +40,7 @@ void main() {
     );
     // Date formatting data is loaded.
     expect(
-      container.read(appFormattersProvider).date(DateTime(2026)),
+      container.read(displayFormattersProvider).civilDate(DateTime(2026)),
       '1 Jan 2026',
     );
   });

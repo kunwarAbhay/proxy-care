@@ -6,8 +6,10 @@ import 'package:proxy_care_client/core/router/redirect_destinations.dart';
 import 'package:proxy_care_client/core/router/route_access.dart';
 import 'package:proxy_care_client/core/router/route_guards.dart';
 
+import '../../helpers/auth_fakes.dart';
+
 const _destinations = RedirectDestinations(signIn: '/sign-in', home: '/start');
-const _user = AuthenticatedUser(id: 'u1');
+final _user = fakeUser();
 
 RouteRequest _request(
   String location, {
@@ -33,11 +35,11 @@ void main() {
     const guard = AuthenticationGuard(_destinations);
 
     test('public routes are always allowed', () {
-      for (final auth in const [
-        Unauthenticated(),
-        AuthenticationInitializing(),
-        SessionExpired(),
-        Authenticated(user: _user),
+      for (final auth in [
+        const Unauthenticated(),
+        const AuthenticationInitializing(),
+        const SessionExpired(),
+        fakeAuthenticated(),
       ]) {
         expect(
           guard.redirect(
@@ -107,7 +109,7 @@ void main() {
     });
 
     test('guest-only routes send signed-in users on', () {
-      const signedIn = Authenticated(user: _user);
+      final signedIn = fakeAuthenticated();
       expect(
         guard.redirect(
           _request('/sign-in', access: const GuestOnlyAccess(), auth: signedIn),
@@ -152,7 +154,7 @@ void main() {
           _request(
             '/g',
             access: const GuestOnlyAccess(),
-            auth: const Authenticated(user: _user),
+            auth: fakeAuthenticated(),
           ),
         ),
         isNull,
@@ -179,9 +181,8 @@ void main() {
       authorizer: authorizer,
       destinations: _destinations,
     );
-    Authenticated user([Set<Role> roles = const {}]) => Authenticated(
-      user: AuthenticatedUser(id: 'u1', roles: roles),
-    );
+    Authenticated user([Set<Role> roles = const {}]) =>
+        fakeAuthenticated(roles: roles);
 
     test('checks roles, permissions and features', () {
       final byRole = AuthenticatedAccess(anyOfRoles: {admin});

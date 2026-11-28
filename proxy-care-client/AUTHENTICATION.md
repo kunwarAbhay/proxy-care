@@ -66,7 +66,8 @@ coordinator of its own.
 1. Creates the provider container.
 2. Awaits `supabaseAuthClientProvider`, which calls `initializeSupabase` once:
    `Supabase.initialize(url, publishableKey, authOptions:
-   secureAuthOptions(...), debug: false)`. The secure `LocalStorage` and PKCE
+   FlutterAuthClientOptions(localStorage: ..., pkceAsyncStorage: ...),
+   debug: false)`. The secure `LocalStorage` and PKCE
    storage are passed in the options, so they are in place before the SDK
    reads any session. The SDK's own debug logging is off.
 3. Calls `restoreSession()`, which aligns the app state with the session the

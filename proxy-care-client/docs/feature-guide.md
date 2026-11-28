@@ -198,7 +198,7 @@ final class UpcomingVisitsController extends AsyncNotifier<List<Visit>> {
 The widget switches on the `AsyncValue` and renders every state explicitly
 — loading, error (with `AppLocalizations.of(context).failureMessage(failure)`
 and a retry that invalidates the provider), empty and data; never a silent
-spinner. It formats values with `appFormattersProvider` (`instantDateTime`,
+spinner. It formats values with `displayFormattersProvider` (`dateTimeInZone`,
 `rupees`).
 
 Async safety in controllers and widgets:

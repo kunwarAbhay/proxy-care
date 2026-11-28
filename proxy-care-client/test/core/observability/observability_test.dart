@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:proxy_care_client/core/di/core_providers.dart';
+import 'package:proxy_care_client/core/di/error_providers.dart';
+import 'package:proxy_care_client/core/di/observability_providers.dart';
 import 'package:proxy_care_client/core/error/crash_reporter.dart';
 import 'package:proxy_care_client/core/observability/analytics_service.dart';
 import 'package:proxy_care_client/core/observability/performance_monitor.dart';

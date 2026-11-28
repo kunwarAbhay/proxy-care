@@ -16,7 +16,7 @@ Localization with Flutter's ARB tooling (`flutter gen-l10n`, configured in
 English (`en`) is the only and initial locale. `MaterialApp` uses
 `AppLocalizations.supportedLocales`, so a device in any other language
 falls back to English. Dates and numbers are formatted for India by
-`AppFormatters` (`core/formatting`), not by the ARB files.
+`IndiaDisplayFormatters` (`core/formatting`), not by the ARB files.
 
 To add a language: add `arb/app_<code>.arb` with every key of
 `app_en.arb`, run `make gen`, and commit the generated files.
@@ -34,7 +34,7 @@ To add a language: add `arb/app_<code>.arb` with every key of
   enforces this).
 - **Interpolation:** typed placeholders (`{position}` with
   `"type": "int"`), never string concatenation. Pass dates, times and
-  amounts already formatted by `AppFormatters` as `String` placeholders.
+  amounts already formatted by `IndiaDisplayFormatters` as `String` placeholders.
 - **Plurals:** ICU plural syntax, e.g.
   `"durationHours": "{count, plural, =1{1 hour} other{{count} hours}}"`.
   Use `select` for variants by a value (`{sex, select, …}`).

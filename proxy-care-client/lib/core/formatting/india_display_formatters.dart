@@ -11,14 +11,16 @@ import 'date_time_rules.dart';
 /// - Amounts are integer paise, as in the API; never `double` rupees.
 ///
 /// Call [initialize] once before use (bootstrap does).
-final class AppFormatters {
+final class IndiaDisplayFormatters {
   /// Creates formatters for the [language] (an ARB locale such as `en`)
   /// in India.
-  AppFormatters({String language = 'en', this.zone = ServiceTimeZone.india})
-    : _date = DateFormat('d MMM y', language),
-      _time = DateFormat('h:mm a', language),
-      _number = NumberFormat.decimalPattern('${language}_IN'),
-      _language = language;
+  IndiaDisplayFormatters({
+    String language = 'en',
+    this.zone = ServiceTimeZone.india,
+  }) : _date = DateFormat('d MMM y', language),
+       _time = DateFormat('h:mm a', language),
+       _number = NumberFormat.decimalPattern('${language}_IN'),
+       _language = language;
 
   /// Loads the date symbols of every locale. Must complete before the first
   /// formatter is created.
@@ -33,26 +35,25 @@ final class AppFormatters {
   final String _language;
 
   /// A civil date: `15 Nov 2026`.
-  String date(DateTime civilDate) => _date.format(civilDate);
+  String civilDate(DateTime date) => _date.format(date);
 
   /// The date of an [instant] in [zone]: `15 Nov 2026`.
-  String instantDate(DateTime instant) =>
+  String dateInZone(DateTime instant) =>
       _date.format(zone.toWallClock(instant));
 
   /// The time of an [instant] in [zone]: `10:30 AM IST`.
-  String instantTime(DateTime instant) =>
+  String timeInZone(DateTime instant) =>
       '${_time.format(zone.toWallClock(instant))} ${zone.name}';
 
   /// Date and time of an [instant] in [zone]: `15 Nov 2026, 10:30 AM IST`.
-  String instantDateTime(DateTime instant) =>
-      '${instantDate(instant)}, ${instantTime(instant)}';
+  String dateTimeInZone(DateTime instant) =>
+      '${dateInZone(instant)}, ${timeInZone(instant)}';
 
   /// A number with grouping: `1,23,456.5`.
   String number(num value) => _number.format(value);
 
-  /// An amount in [paise] as rupees: `₹1,099`, or `₹1,099.50` when there
-  /// are paise.
-  String rupees(int paise) => NumberFormat.currency(
+  /// An amount in [paise] as rupees: `₹1,099`, or `₹1,099.50`.
+  String rupeesFromPaise(int paise) => NumberFormat.currency(
     locale: '${_language}_IN',
     symbol: '₹',
     decimalDigits: paise % 100 == 0 ? 0 : 2,

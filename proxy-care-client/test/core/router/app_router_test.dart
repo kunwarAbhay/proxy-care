@@ -55,7 +55,7 @@ void main() {
           ),
           authentication: () => const Unauthenticated(),
           authorizer: const RouteAuthorizer(
-            authorization: AuthorizationService(RolePermissionPolicy.none),
+            authorization: AuthorizationService(RolePermissionPolicy({})),
             features: FeatureFlagAccessPolicy({}),
           ),
           navigatorKey: GlobalKey(),

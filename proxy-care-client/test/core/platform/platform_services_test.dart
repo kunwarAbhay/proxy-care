@@ -9,7 +9,10 @@ import 'package:proxy_care_client/core/config/app_variant.dart';
 import 'package:proxy_care_client/core/connectivity/connectivity_monitor.dart';
 import 'package:proxy_care_client/core/di/app_container.dart';
 import 'package:proxy_care_client/core/di/auth_providers.dart';
-import 'package:proxy_care_client/core/di/core_providers.dart';
+import 'package:proxy_care_client/core/di/connectivity_providers.dart';
+import 'package:proxy_care_client/core/di/lifecycle_providers.dart';
+import 'package:proxy_care_client/core/di/notification_providers.dart';
+import 'package:proxy_care_client/core/di/observability_providers.dart';
 import 'package:proxy_care_client/core/di/platform_providers.dart';
 import 'package:proxy_care_client/core/lifecycle/app_lifecycle.dart';
 import 'package:proxy_care_client/core/notifications/push_notifications.dart';
@@ -233,7 +236,7 @@ void main() {
       await _settle();
       expect(registry.calls, isEmpty);
 
-      session.emit(const Authenticated(user: AuthenticatedUser(id: 'u1')));
+      session.emit(fakeAuthenticated());
       await _settle();
       push.refreshes.add('token-2');
       await _settle();
@@ -246,7 +249,7 @@ void main() {
 
     test('a restored session registers at start-up', () async {
       start(
-        auth: const Authenticated(user: AuthenticatedUser(id: 'u1')),
+        auth: fakeAuthenticated(),
       );
       await _settle();
       expect(registry.calls, ['register token-1 android']);
@@ -254,7 +257,7 @@ void main() {
 
     test('ending the session deletes and unregisters the token', () async {
       start(
-        auth: const Authenticated(user: AuthenticatedUser(id: 'u1')),
+        auth: fakeAuthenticated(),
       );
       await _settle();
 

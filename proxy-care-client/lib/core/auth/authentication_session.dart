@@ -1,57 +1,40 @@
 import '../network/access_token_provider.dart';
 import 'authentication_state.dart';
 
-/// The app's view of the signed-in session. Implemented over Supabase Auth
-/// (`SupabaseAuthenticationSession`); nothing outside `core/auth` and
-/// `core/di` sees the SDK.
-///
-/// The identity provider owns the token lifecycle: refresh-token rotation,
-/// automatic refresh, concurrent-refresh coordination and persistence. This
-/// interface only reads that state and asks for a refresh when the API
-/// rejected a token.
+/// The app's view of the signed-in session. The identity provider owns the
+/// token lifecycle; this only reads it and asks for a refresh when the API
+/// rejects a token.
 abstract interface class AuthenticationSession implements AccessTokenProvider {
-  /// The current state.
   AuthenticationState get currentState;
 
   /// Every state change, starting after [currentState].
   Stream<AuthenticationState> get authStateChanges;
 
-  /// When the current access token expires, or null when signed out.
-  DateTime? get sessionExpiresAt;
-
-  /// The current access token; null when signed out. If the token is about
-  /// to expire, the identity provider is asked to refresh first.
+  /// Null when signed out. Refreshes first if the token is about to expire.
   @override
   Future<String?> getAccessToken();
 
-  /// Brings [currentState] in line with the session restored by the
-  /// identity provider at start-up. Does not refresh.
+  /// Aligns [currentState] with the session restored at start-up. No refresh.
   Future<void> restoreSession();
 
-  /// Asks the identity provider to refresh the session now.
-  ///
-  /// Throws [SessionRefreshException]. When the session itself is invalid
-  /// (rejected refresh token), the state becomes [SessionExpired] and
-  /// stored credentials are removed; a transient failure (network) leaves
-  /// the session as it is.
+  /// Throws [SessionRefreshException]. An invalid session becomes
+  /// [SessionExpired] and its credentials are removed; a transient failure
+  /// leaves the session as is.
   Future<void> refreshSession();
 
-  /// Ends the session locally: signs out of the identity provider, removes
-  /// every stored credential and moves to [Unauthenticated]. Never throws.
+  /// Signs out locally, removes stored credentials and moves to
+  /// [Unauthenticated]. Never throws.
   Future<void> invalidateSession();
 }
 
-/// A refresh did not produce a new session.
 final class SessionRefreshException implements Exception {
-  /// Creates an exception; [sessionInvalid] tells a rejected session from a
-  /// transient failure.
   const SessionRefreshException({required this.sessionInvalid, this.cause});
 
-  /// True when the session can no longer be refreshed (sign in again);
-  /// false for transient failures such as no network.
+  /// True when the user must sign in again; false for transient failures
+  /// such as no network.
   final bool sessionInvalid;
 
-  /// The identity provider's error, for logs. Contains no tokens.
+  /// The provider's error, for logs. Contains no tokens.
   final Object? cause;
 
   @override
@@ -59,10 +42,8 @@ final class SessionRefreshException implements Exception {
       'SessionRefreshException(sessionInvalid: $sessionInvalid)';
 }
 
-/// The session when authentication is not configured (a development build
-/// without Supabase settings): always signed out.
+/// Used when Supabase is not configured (dev build): always signed out.
 final class UnconfiguredAuthenticationSession implements AuthenticationSession {
-  /// Creates an unconfigured session.
   const UnconfiguredAuthenticationSession();
 
   @override
@@ -70,9 +51,6 @@ final class UnconfiguredAuthenticationSession implements AuthenticationSession {
 
   @override
   Stream<AuthenticationState> get authStateChanges => const Stream.empty();
-
-  @override
-  DateTime? get sessionExpiresAt => null;
 
   @override
   Future<String?> getAccessToken() async => null;
